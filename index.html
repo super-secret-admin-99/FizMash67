@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FaceSmash — Голосование онлайн</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        h1 { margin-bottom: 5px; color: #e50914; text-align: center; font-size: 3rem; letter-spacing: 2px; }
+        p.subtitle { color: #aaaaaa; margin-top: 0; margin-bottom: 30px; text-align: center; }
+        
+        /* Главное меню */
+        .gender-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 50px;
+        }
+        .gender-buttons {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .gender-btn {
+            background-color: #262626;
+            color: white;
+            border: 2px solid #e50914;
+            padding: 20px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            min-width: 200px;
+        }
+        .gender-btn:hover { transform: scale(1.05); background-color: #e50914; }
+
+        /* Экран игры */
+        .game-screen { display: none; flex-direction: column; align-items: center; width: 100%; }
+        
+        .container {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 900px;
+            width: 100%;
+        }
+        .card {
+            background-color: #262626;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 20px;
+            transition: transform 0.2s;
+        }
+        .card:hover { transform: scale(1.02); }
+        .image-container {
+            width: 100%;
+            height: 350px;
+            background-color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card img { max-width: 100%; max-height: 100%; object-fit: cover; }
+        
+        .vote-btn {
+            margin-top: 20px;
+            background-color: #e50914;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .vote-btn:hover { background-color: #b80710; }
+        .leaderboard { margin-top: 5px; font-size: 14px; color: #888; }
+        
+        .controls { display: flex; gap: 15px; margin-top: 30px; }
+        .nav-btn {
+            background-color: #333;
+            color: #aaa;
+            border: 1px solid #444;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .nav-btn:hover { background-color: #444; color: #fff; }
+        
+        /* Модальное окно */
+        .leaderboard-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.9); justify-content: center; align-items: center; z-index: 10;
+        }
+        .modal-content {
+            background-color: #222; padding: 30px; border-radius: 12px;
+            max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #444; padding-bottom: 10px; margin-bottom: 20px; }
+        .close-btn { background: none; border: none; color: #e50914; font-size: 32px; cursor: pointer; line-height: 1; }
+        .leader-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #333; }
+        .leader-info { display: flex; align-items: center; gap: 15px; }
+        .leader-img { width: 50px; height: 50px; object-fit: cover; border-radius: 5px; }
+        
+        @media (max-width: 600px) {
+            .card { width: 45%; } .image-container { height: 180px; }
+            .vote-btn { padding: 10px 15px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>FACEMASH</h1>
+
+    <!-- 1. Экран выбора пола -->
+    <div class="gender-screen" id="genderScreen">
+        <p class="subtitle" style="font-size: 1.5rem;">Кого будем оценивать?</p>
+        <div class="gender-buttons">
+            <button class="gender-btn" id="btnBoys">МАЛЬЧИКОВ ♂</button>
+            <button class="gender-btn" id="btnGirls">ДЕВОЧЕК ♀</button>
+        </div>
+    </div>
+
+    <!-- 2. Игровой экран -->
+    <div class="game-screen" id="gameScreen">
+        <p class="subtitle" id="gameSubtitle">Кто круче? Кликни по кнопке!</p>
+        <div class="container">
+            <div class="card">
+                <div class="image-container"><img id="img1" src="" alt="Загрузка..." onerror="handleImageError(this)"></div>
+                <button class="vote-btn" id="voteLeftBtn">ВЫБРАТЬ</button>
+                <div class="leaderboard" id="score1">Рейтинг: 1000</div>
+            </div>
+            <div class="card">
+                <div class="image-container"><img id="img2" src="" alt="Загрузка..." onerror="handleImageError(this)"></div>
+                <button class="vote-btn" id="voteRightBtn">ВЫБРАТЬ</button>
+                <div class="leaderboard" id="score2">Рейтинг: 1000</div>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="nav-btn" id="btnLeaderboard">Таблица лидеров</button>
+            <button class="nav-btn" id="btnBack">Назад в меню</button>
+        </div>
+    </div>
+
+    <!-- Таблица лидеров -->
+    <div class="leaderboard-modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Топ участников</h2>
+                <button class="close-btn" id="btnCloseModal">&times;</button>
+            </div>
+            <div id="leaderboard-list"></div>
+        </div>
+    </div>
+
+<script>
+    // Настройки участников (16 парней, 9 девушек)
+    const BOYS_COUNT = 16; 
+    const GIRLS_COUNT = 9; 
+
+    let currentMode = ''; 
+    let currentLeft = null;
+    let currentRight = null;
+
+    // База данных рейтингов
+    let ratings = JSON.parse(localStorage.getItem('facemash_v5_ratings')) || { boys: {}, girls: {} };
+    for (let i = 1; i <= BOYS_COUNT; i++) if (!ratings.boys[i]) ratings.boys[i] = 1000;
+    for (let i = 1; i <= GIRLS_COUNT; i++) if (!ratings.girls[i]) ratings.girls[i] = 1000;
+
+    // Безопасная проверка расширений (если картинка не загрузилась как .jpg, проверит .JPG, .png, .jpeg)
+    function handleImageError(imageElement) {
+        const currentSrc = imageElement.src;
+        if (currentSrc.endsWith('.jpg')) {
+            imageElement.src = currentSrc.replace('.jpg', '.JPG');
+        } else if (currentSrc.endsWith('.JPG')) {
+            imageElement.src = currentSrc.replace('.JPG', '.png');
+        } else if (currentSrc.endsWith('.png')) {
+            imageElement.src = currentSrc.replace('.png', '.jpeg');
+        }
+    }
+
+    function startGame(mode) {
+        currentMode = mode;
+        document.getElementById('genderScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'flex';
+        document.getElementById('gameSubtitle').innerText = mode === 'boys' ? 'Выбираем лучшего среди парней ♂' : 'Выбираем лучшую среди девушек ♀';
+        getRandomPair();
+    }
+
+    function backToMenu() {
+        document.getElementById('genderScreen').style.display = 'flex';
+        document.getElementById('gameScreen').style.display = 'none';
+    }
+
+    function getRandomPair() {
+        let max = currentMode === 'boys' ? BOYS_COUNT : GIRLS_COUNT;
+        if (max < 2) return; // Защита от багов
+
+        let left = Math.floor(Math.random() * max) + 1;
+        let right = Math.floor(Math.random() * max) + 1;
+        
+        while (left === right) { right = Math.floor(Math.random() * max) + 1; }
+        
+        currentLeft = left; 
+        currentRight = right;
+
+        document.getElementById('img1').src = `${currentMode}/${left}.jpg`;
+        document.getElementById('img2').src = `${currentMode}/${right}.jpg`;
+        
+        document.getElementById('score1').innerText = `Рейтинг: ${Math.round(ratings[currentMode][left])}`;
+        document.getElementById('score2').innerText = `Рейтинг: ${Math.round(ratings[currentMode][right])}`;
+    }
+
+    function vote(winnerSlot) {
+        let winner = winnerSlot === 1 ? currentLeft : currentRight;
+        let loser = winnerSlot === 1 ? currentRight : currentLeft;
+        let mode = currentMode;
+
+        let K = 32;
+        let Ea = 1 / (1 + Math.pow(10, (ratings[mode][loser] - ratings[mode][winner]) / 400));
+        let Eb = 1 / (1 + Math.pow(10, (ratings[mode][winner] - ratings[mode][loser]) / 400));
+
+        ratings[mode][winner] = ratings[mode][winner] + K * (1 - Ea);
+        ratings[mode][loser] = ratings[mode][loser] + K * (0 - Eb);
+
+        localStorage.setItem('facemash_v5_ratings', JSON.stringify(ratings));
+        getRandomPair();
+    }
+
+    function showLeaderboard() {
+        let listContainer = document.getElementById('leaderboard-list');
+        listContainer.innerHTML = '';
